@@ -283,4 +283,4 @@ docker compose up --build
 
 ## 10. License
 
-See license.txt.
+This project is licensed under the MIT License. © 2026 Monica
