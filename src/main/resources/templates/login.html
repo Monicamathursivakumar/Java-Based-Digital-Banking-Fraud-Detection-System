@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FraudGuard | Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #00909a;
+            --brand-dark: #007a82;
+            --ink: #0f172a;
+            --muted: #5b6b7d;
+            --line: #d9e8ed;
+            --white: #ffffff;
+            --warn: #b91c1c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--ink);
+            background-image: url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80');
+            background-attachment: fixed;
+            background-position: center;
+            background-size: cover;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(246, 252, 253, 0.92) 0%, rgba(246, 252, 253, 0.88) 48%, rgba(246, 252, 253, 0.6) 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .card {
+            width: min(520px, 100%);
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.09);
+            padding: 28px;
+        }
+
+        .title {
+            margin: 0;
+            font-size: 2rem;
+            letter-spacing: -0.03em;
+        }
+
+        .subtitle {
+            margin: 10px 0 22px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .alert {
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.92rem;
+            border: 1px solid;
+        }
+
+        .alert.ok {
+            background: #ecfdf3;
+            color: #166534;
+            border-color: #86efac;
+        }
+
+        .alert.err {
+            background: #fef2f2;
+            color: var(--warn);
+            border-color: #fecaca;
+        }
+
+        .grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        label {
+            font-size: 0.78rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #476078;
+            font-weight: 700;
+        }
+
+        input,
+        select {
+            width: 100%;
+            border: 1px solid #cde1e8;
+            border-radius: 12px;
+            min-height: 46px;
+            padding: 10px 12px;
+            font: inherit;
+            color: var(--ink);
+            background: #ffffff;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .btn {
+            min-height: 46px;
+            border-radius: 12px;
+            border: 2px solid var(--brand);
+            padding: 0 16px;
+            font: inherit;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: var(--brand);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--brand);
+        }
+
+        .meta {
+            margin-top: 16px;
+            color: #607286;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <section class="card">
+        <h1 class="title">FraudGuard Login</h1>
+        <p class="subtitle">Sign in to enter the fraud detection command center.</p>
+
+        <div class="alert ok" th:if="${param.registered}">Registration successful. Please sign in.</div>
+        <div class="alert ok" th:if="${param.logout}">You have been logged out.</div>
+        <div class="alert err" th:if="${param.error}">Invalid login details. Enter username and password.</div>
+
+        <form class="grid" th:action="@{/login}" method="post">
+            <div>
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="admin" required />
+            </div>
+
+            <div>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="••••••••" required />
+            </div>
+
+            <div>
+                <label for="role">Role</label>
+                <select id="role" name="role">
+                    <option value="Admin">Admin</option>
+                    <option value="Analyst">Analyst</option>
+                </select>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary" type="submit">Login</button>
+                <a class="btn btn-outline" th:href="@{/register}">Register</a>
+                <a class="btn btn-outline" th:href="@{/}">Back to Landing</a>
+            </div>
+        </form>
+
+        <p class="meta">For demo mode, any non-empty username/password works.</p>
+    </section>
+</body>
+</html>

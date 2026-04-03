@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: fraud-detection-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 2008
+      MYSQL_DATABASE: fraud_system
+      MYSQL_USER: fraud_system
+      MYSQL_PASSWORD: fraud_system
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - fraud-detection-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Spring Boot Application
+  spring-app:
+    image: openjdk:21-slim
+    container_name: fraud-detection-app
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/fraud_system
+      SPRING_DATASOURCE_USERNAME: fraud_system
+      SPRING_DATASOURCE_PASSWORD: fraud_system
+      FRAUD_DETECTION_MODE: hybrid
+      FRAUD_ML_THRESHOLD: 0.7
+      ML_SERVICE_URL: http://ml-service:5000
+      ML_SERVICE_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - fraud-detection-network
+    command: >
+      bash -c "
+      apt-get update && apt-get install -y maven &&
+      mvn clean spring-boot:run -DskipTests
+      "
+    restart: unless-stopped
+
+  # FastAPI ML Service
+  ml-service:
+    image: python:3.11-slim
+    container_name: fraud-detection-ml
+    working_dir: /app
+    volumes:
+      - ./ml_service:/app
+      - ./scripts:/scripts
+    ports:
+      - "5000:5000"
+    networks:
+      - fraud-detection-network
+    command: >
+      bash -c "
+      pip install --no-cache-dir -r requirements.txt &&
+      python main.py
+      "
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  fraud-detection-network:
+    driver: bridge
+
+# Usage:
+# docker-compose up -d          # Start all services
+# docker-compose logs -f        # View logs
+# docker-compose down           # Stop all services
+# docker-compose down -v        # Stop and remove volumes

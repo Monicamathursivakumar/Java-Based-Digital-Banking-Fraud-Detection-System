@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fraud Detection Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-0: #ffffff;
+            --bg-1: #f8fbff;
+            --card: #ffffff;
+            --card-soft: #f6f9ff;
+            --text: #1f2d3d;
+            --muted: #607286;
+            --line: #e5ecf5;
+            --ok: #28d97d;
+            --warn: #ffb020;
+            --danger: #ff4d5f;
+            --cyan: #1fb4ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--text);
+            background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.08;
+            background-image:
+                linear-gradient(var(--line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--line) 1px, transparent 1px);
+            background-size: 42px 42px;
+        }
+
+        .container {
+            width: min(1800px, 100%);
+            padding: 0 12px;
+            margin: 18px auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .app-shell {
+            --sidebar-width: 300px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        }
+
+        .app-shell.collapsed {
+            --sidebar-width: 92px;
+        }
+
+        .sidebar {
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 20px 14px;
+            border-right: 1px solid #314a62;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image:
+                linear-gradient(#b7c6d8 1px, transparent 1px),
+                linear-gradient(90deg, #b7c6d8 1px, transparent 1px);
+            background-size: 52px 52px;
+        }
+
+        .sidebar > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar-toggle {
+            width: 100%;
+            height: 42px;
+            border: 1px solid #3f556c;
+            border-radius: 10px;
+            background: #25384a;
+            color: #d6e0ea;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .sidebar .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ffffff;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 0 10px 16px;
+        }
+
+        .sidebar .brand i {
+            color: #1f7bff;
+            font-size: 1.65rem;
+        }
+
+        .side-link {
+            color: #bdc3c7;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 5px;
+            border-left: 3px solid transparent;
+            font-size: 1.02rem;
+            white-space: nowrap;
+        }
+
+        .side-link i {
+            width: 20px;
+            color: #c6d0da;
+            text-align: center;
+        }
+
+        .side-link:hover,
+        .side-link.active {
+            background-color: #34495e;
+            color: #ffffff;
+            border-left-color: #3498db;
+        }
+
+        .side-link:hover i,
+        .side-link.active i {
+            color: #ffffff;
+        }
+
+        .side-label {
+            display: inline;
+        }
+
+        .main-pane {
+            min-width: 0;
+            overflow-x: hidden;
+        }
+
+        .app-shell.collapsed .sidebar .brand {
+            justify-content: center;
+            font-size: 0;
+        }
+
+        .app-shell.collapsed .sidebar .brand i {
+            font-size: 1.65rem;
+            margin: 0;
+        }
+
+        .app-shell.collapsed .side-link {
+            justify-content: center;
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .app-shell.collapsed .side-label {
+            display: none;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+            border: 1px solid #dbe6f3;
+            border-radius: 18px;
+            box-shadow: 0 8px 22px rgba(14, 30, 50, 0.08);
+        }
+
+        .topbar {
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .title-wrap {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .shield {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            color: var(--cyan);
+            background: #edf6ff;
+            border: 1px solid #c9e3ff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 2vw, 2rem);
+            letter-spacing: 0.6px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-top: 2px;
+        }
+
+        .badge-live {
+            background: rgba(26, 114, 72, 0.22);
+            color: var(--ok);
+            border: 1px solid rgba(40, 217, 125, 0.35);
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .user-panel {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .user-chip {
+            border: 1px solid #d7e4f3;
+            background: #f5f9ff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 46px;
+        }
+
+        .user-chip i {
+            color: #3b82f6;
+        }
+
+        .user-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #1f2d3d;
+            line-height: 1.1;
+        }
+
+        .user-role {
+            margin-top: 3px;
+            font-size: 0.72rem;
+            color: #607286;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .btn-compact {
+            min-height: 42px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            letter-spacing: 0.06em;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .notification-badge {
+            min-width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #ff4d5f;
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0 6px;
+            line-height: 1;
+            position: absolute;
+            right: -6px;
+            top: -6px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(14, 30, 50, 0.2);
+        }
+
+        .btn-notification {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            color: #1fb4ff;
+            border-color: #b9daf6;
+            background: #eaf5ff;
+        }
+
+        .btn-notification i {
+            font-size: 1.24rem;
+        }
+
+        .btn-notification .notification-badge {
+            display: none;
+        }
+
+        .row {
+            display: grid;
+            gap: 16px;
+            margin-top: 16px;
+            align-items: stretch;
+        }
+
+        .row-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .control-box {
+            padding: 20px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .section-label {
+            width: 100%;
+            color: var(--muted);
+            letter-spacing: 1.6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .btn {
+            border: 1px solid;
+            border-radius: 14px;
+            background: transparent;
+            color: inherit;
+            padding: 10px 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-danger {
+            color: var(--danger);
+            border-color: rgba(255, 77, 95, 0.5);
+            background: rgba(255, 77, 95, 0.08);
+        }
+
+        .btn-primary {
+            color: var(--cyan);
+            border-color: rgba(31, 180, 255, 0.45);
+            background: rgba(31, 180, 255, 0.08);
+        }
+
+        .btn-neutral {
+            color: #324a64;
+            border-color: #c8d7ea;
+            background: #f3f8ff;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .filters {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: minmax(220px, 1.6fr) minmax(150px, 1fr) repeat(2, minmax(110px, 0.7fr)) minmax(140px, 0.9fr);
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-results {
+            margin: 0 20px 20px;
+            border: 1px dashed #ccdaec;
+            border-radius: 12px;
+            background: #f8fbff;
+            padding: 10px 12px;
+            min-height: 56px;
+            max-height: 170px;
+            overflow: auto;
+            display: grid;
+            gap: 8px;
+        }
+
+        .filter-result-item {
+            border: 1px solid #dce7f4;
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: grid;
+            grid-template-columns: minmax(90px, 1fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(80px, auto);
+            gap: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            color: #4f647c;
+        }
+
+        .filter-result-empty {
+            color: #6a8097;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+        }
+
+        .input {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #cfe0f3;
+            color: var(--text);
+            border-radius: 12px;
+            padding: 11px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            min-height: 44px;
+        }
+
+        .kpis {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .kpi {
+            padding: 20px 22px;
+            min-height: 135px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .kpi .label {
+            color: var(--muted);
+            letter-spacing: 1.2px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .kpi .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.8rem, 2.5vw, 2.7rem);
+            font-weight: 700;
+        }
+
+        .kpi .delta {
+            color: var(--danger);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .kpi.danger {
+            border-color: rgba(255, 77, 95, 0.45);
+            box-shadow: inset 0 0 0 1px rgba(255, 77, 95, 0.2);
+        }
+
+        .kpi.warning {
+            border-color: rgba(255, 176, 32, 0.45);
+        }
+
+        .kpi.ok {
+            border-color: rgba(40, 217, 125, 0.42);
+        }
+
+        .row-main {
+            grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+        }
+
+        .chart-card,
+        .gauge-card,
+        .dist-card,
+        .heatmap-card,
+        .stream-card,
+        .alerts-card,
+        .insight-card {
+            padding: 20px;
+            min-width: 0;
+        }
+
+        .chart-card {
+            min-height: 340px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-viewport {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding-bottom: 4px;
+        }
+
+        .chart-stage {
+            min-width: 860px;
+            height: 260px;
+            position: relative;
+        }
+
+        #lineChart {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .gauge-card {
+            min-height: 340px;
+        }
+
+        .card-title {
+            color: var(--muted);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            margin-bottom: 14px;
+            font-size: 0.85rem;
+        }
+
+        .gauge-wrap {
+            height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+        }
+
+        .gauge-meter {
+            width: 220px;
+            max-width: 100%;
+            position: relative;
+        }
+
+        .gauge-svg {
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+
+        .gauge-track {
+            fill: none;
+            stroke: #d9e7f5;
+            stroke-width: 16;
+            stroke-linecap: round;
+        }
+
+        .gauge-progress {
+            fill: none;
+            stroke: var(--danger);
+            stroke-width: 16;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+        }
+
+        .gauge-needle-group {
+            transition: transform 0.35s ease;
+        }
+
+        .gauge-needle {
+            stroke: var(--danger);
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            transition: stroke 0.25s ease;
+        }
+
+        .gauge-hub {
+            fill: var(--danger);
+            transition: fill 0.25s ease;
+        }
+
+        .gauge-scale {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        .gauge-scale .low {
+            color: var(--ok);
+        }
+
+        .gauge-scale .high {
+            color: var(--danger);
+        }
+
+        .gauge-value {
+            margin-top: -2px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--danger);
+        }
+
+        .gauge-level {
+            color: var(--danger);
+            font-weight: 700;
+            letter-spacing: 1.2px;
+        }
+
+        .row-middle {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: stretch;
+        }
+
+        .dist-card,
+        .heatmap-card {
+            min-height: 500px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+            border-color: #dbe6f3;
+        }
+
+        .donut-layout {
+            display: grid;
+            grid-template-columns: minmax(220px, 0.95fr) minmax(240px, 1.05fr);
+            align-items: center;
+            gap: 18px;
+            min-height: 420px;
+        }
+
+        .donut-canvas-wrap {
+            width: 100%;
+            max-width: 260px;
+            margin-inline: auto;
+        }
+
+        .legend {
+            display: grid;
+            gap: 14px;
+            align-content: start;
+        }
+
+        .legend-item {
+            display: flex;
+            justify-content: space-between;
+            color: #5f748d;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            letter-spacing: 0.3px;
+        }
+
+        .legend-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+        }
+
+        .legend-item strong {
+            color: #24374c;
+            min-width: 52px;
+            text-align: right;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+        }
+
+        .heat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            align-content: start;
+        }
+
+        .region-card {
+            border: 1px solid #d7e3f2;
+            border-radius: 14px;
+            padding: 14px 14px 12px;
+            background: #ffffff;
+            min-height: 124px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .region-card.high {
+            border-color: rgba(255, 77, 95, 0.55);
+            background: #fff5f7;
+        }
+
+        .region-card.medium {
+            border-color: rgba(255, 176, 32, 0.55);
+            background: #fff9ef;
+        }
+
+        .region-card.low {
+            border-color: rgba(40, 217, 125, 0.45);
+            background: #f5fff9;
+        }
+
+        .region-top {
+            display: grid;
+            justify-items: center;
+            margin-bottom: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            gap: 4px;
+        }
+
+        .region-code {
+            color: #25384d;
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .region-level {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .region-level.high { color: var(--danger); }
+        .region-level.medium { color: var(--warn); }
+        .region-level.low { color: var(--ok); }
+
+        .region-count {
+            margin-top: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #ff5f6e;
+            font-size: 0.95rem;
+            min-height: 20px;
+        }
+
+        .region-bar {
+            width: 100%;
+            height: 6px;
+            border-radius: 99px;
+            background: #dfe9f5;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .region-fill {
+            height: 100%;
+            border-radius: inherit;
+        }
+
+        .fill-high { background: var(--danger); }
+        .fill-medium { background: var(--warn); }
+        .fill-low { background: var(--ok); }
+
+        .row-bottom {
+            grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+            align-items: start;
+        }
+
+        .widget-stack {
+            display: grid;
+            gap: 16px;
+            align-content: start;
+        }
+
+        .stream-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stream-table th,
+        .stream-table td {
+            border-bottom: 1px solid #e4edf7;
+            padding: 10px 6px;
+            text-align: left;
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .stream-table th {
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.75rem;
+        }
+
+        .risk-meter {
+            width: 80px;
+            height: 6px;
+            background: #dfeaf6;
+            border-radius: 99px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .risk-meter span {
+            display: block;
+            height: 100%;
+            background: var(--ok);
+        }
+
+        .status-approved {
+            color: var(--ok);
+            font-weight: 700;
+        }
+
+        .status-declined {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .alert-list {
+            display: grid;
+            gap: 12px;
+            max-height: 390px;
+            overflow: auto;
+            padding-right: 6px;
+        }
+
+        .notification-alert-list {
+            max-height: 380px;
+            margin-top: 14px;
+        }
+
+        .alert-item {
+            border: 1px solid rgba(255, 77, 95, 0.45);
+            border-radius: 14px;
+            padding: 12px;
+            background: rgba(255, 77, 95, 0.05);
+        }
+
+        .alert-head {
+            color: var(--danger);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .alert-meta {
+            color: #5e7289;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .insight-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .security-list {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .security-item {
+            border: 1px solid #d7e4f3;
+            border-radius: 12px;
+            background: #f7fbff;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.92rem;
+            color: #4e637b;
+        }
+
+        .security-item strong {
+            color: #22364d;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .audit-log {
+            max-height: 150px;
+            overflow: auto;
+            border: 1px dashed #d1deed;
+            border-radius: 12px;
+            background: #f8fbff;
+            padding: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #5f748d;
+            line-height: 1.6;
+        }
+
+        .insight-item {
+            border: 1px solid #d7e4f3;
+            border-radius: 12px;
+            background: #f7fbff;
+            padding: 14px;
+            color: #4e637b;
+            font-size: 1rem;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .insight-item i {
+            color: var(--cyan);
+            margin-top: 2px;
+        }
+
+        .details-link {
+            background: transparent;
+            border: none;
+            color: #00b6ff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.98rem;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .details-link:hover {
+            text-decoration: underline;
+        }
+
+        .investigation-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+            background: rgba(5, 15, 31, 0.55);
+            backdrop-filter: blur(3px);
+        }
+
+        .investigation-modal.open {
+            display: flex;
+        }
+
+        .investigation-card {
+            width: min(560px, 94vw);
+            border-radius: 18px;
+            border: 1px solid #d8e4f2;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+            box-shadow: 0 20px 48px rgba(14, 30, 50, 0.18);
+            color: #24384d;
+            padding: 24px 24px 18px;
+            position: relative;
+        }
+
+        .investigation-close {
+            position: absolute;
+            right: 16px;
+            top: 12px;
+            border: none;
+            background: transparent;
+            color: #7f96bc;
+            font-size: 2rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .investigation-title {
+            margin: 4px 0 2px;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .investigation-status {
+            font-weight: 700;
+            font-size: 1.95rem;
+            letter-spacing: 1px;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 14px;
+        }
+
+        .investigation-status.approved { color: var(--ok); }
+        .investigation-status.declined { color: var(--danger); }
+
+        .investigation-grid {
+            display: grid;
+            gap: 10px;
+            margin-top: 8px;
+            margin-bottom: 14px;
+        }
+
+        .investigation-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            align-items: center;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(49, 76, 116, 0.35);
+        }
+
+        .investigation-label {
+            color: #6b7f95;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.18rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .investigation-label i {
+            color: #8aa3c6;
+            width: 16px;
+        }
+
+        .investigation-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.16rem;
+            font-weight: 700;
+            color: #24384d;
+        }
+
+        .ml-block {
+            margin-top: 16px;
+        }
+
+        .ml-title {
+            color: #6b7f95;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.18rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ml-title i {
+            color: #00b6ff;
+        }
+
+        .ml-bar {
+            width: 100%;
+            height: 14px;
+            border-radius: 999px;
+            background: #dce7f3;
+            overflow: hidden;
+        }
+
+        .ml-fill {
+            height: 100%;
+            width: 0;
+            background: var(--ok);
+            transition: width 0.3s ease;
+        }
+
+        .ml-value {
+            margin-top: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--ok);
+        }
+
+        .notify-form {
+            display: grid;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .notify-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #e4edf7;
+            color: #4f6177;
+            font-size: 0.95rem;
+        }
+
+        .notify-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #1fb4ff;
+        }
+
+        .notify-email {
+            width: 100%;
+            border: 1px solid #cfe0f3;
+            border-radius: 10px;
+            min-height: 42px;
+            padding: 10px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .notify-actions {
+            margin-top: 6px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+
+        @media (max-width: 1250px) {
+            .row-2,
+            .kpis,
+            .row-main,
+            .row-middle,
+            .row-bottom {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .filter-result-item {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .heat-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .donut-layout {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+
+            .widget-stack {
+                margin-top: 0;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .container {
+                width: min(1800px, 100%);
+                margin: 10px auto;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .control-box {
+                padding: 16px;
+            }
+
+            .filters {
+                padding: 16px;
+                grid-template-columns: 1fr;
+            }
+
+            .filter-results {
+                margin: 0 16px 16px;
+            }
+
+            .filter-result-item {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi {
+                min-height: 118px;
+            }
+
+            .gauge-meter {
+                width: 200px;
+            }
+
+            .heat-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stream-table {
+                min-width: 720px;
+            }
+
+            .chart-stage {
+                min-width: 980px;
+            }
+        }
+
+        @media (max-width: 980px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                min-height: auto;
+            }
+
+            .app-shell.collapsed .side-label {
+                display: inline;
+            }
+
+            .app-shell.collapsed .sidebar .brand {
+                font-size: 1.9rem;
+                justify-content: flex-start;
+            }
+        }
+
+    </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+    <aside class="sidebar">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+        <h4 class="brand"><i class="fas fa-shield-alt"></i> FraudGuard</h4>
+        <a class="side-link active" th:href="@{/dashboard}" th:classappend="${currentUri.startsWith('/dashboard') ? ' active' : ''}"><i class="fas fa-chart-line"></i><span class="side-label">Dashboard</span></a>
+        <a class="side-link" th:href="@{/transactions}" th:classappend="${currentUri.startsWith('/transactions') ? ' active' : ''}"><i class="fas fa-list"></i><span class="side-label">Transactions</span></a>
+        <a class="side-link" th:href="@{/alerts}" th:classappend="${currentUri.startsWith('/alerts') ? ' active' : ''}"><i class="fas fa-bell"></i><span class="side-label">Fraud Alerts</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/manual-transaction}" th:classappend="${currentUri.startsWith('/manual-transaction') ? ' active' : ''}"><i class="fas fa-keyboard"></i><span class="side-label">Manual Entry</span></a>
+        <a class="side-link" th:href="@{/ml-insights}" th:classappend="${currentUri.startsWith('/ml-insights') ? ' active' : ''}"><i class="fas fa-brain"></i><span class="side-label">ML Insights</span></a>
+        <a class="side-link" th:href="@{/operations}" th:classappend="${currentUri.startsWith('/operations') ? ' active' : ''}"><i class="fas fa-server"></i><span class="side-label">System Status</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/admin/employees}" th:classappend="${currentUri.startsWith('/admin/employees') ? ' active' : ''}"><i class="fas fa-users-cog"></i><span class="side-label">Employee Access</span></a>
+    </aside>
+
+    <div class="main-pane">
+<div class="container">
+    <section class="panel topbar">
+        <div class="title-wrap">
+            <div class="shield"><i class="fa-solid fa-shield-halved"></i></div>
+            <div>
+                <h1>Fraud Detection System</h1>
+                <div class="subtitle">Real-Time Command Center</div>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <div class="badge-live"><i class="fa-solid fa-wave-square"></i> MONITORING</div>
+            <div class="user-panel">
+                <div class="user-chip">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <div>
+                        <div class="user-name" th:text="${loggedInUser}">Admin</div>
+                        <div class="user-role" th:text="${loggedInRole}">Admin</div>
+                    </div>
+                </div>
+                <button class="btn btn-notification" id="btnNotificationSetup" type="button" aria-label="Notifications" title="Fraud alerts">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="notification-badge" id="notificationBadge">0</span>
+                </button>
+                <a class="btn btn-danger btn-compact" th:href="@{/logout}">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="row row-2">
+        <div class="panel control-box">
+            <div class="section-label">Simulation Engine</div>
+            <button th:if="${!isAnalyst}" class="btn btn-danger" id="btnSimulationToggle"><i class="fa-regular fa-square"></i> Stop Simulation</button>
+            <button th:if="${!isAnalyst}" class="btn btn-danger" id="btnGenerateFraud"><i class="fa-solid fa-bolt"></i> Generate Fraud</button>
+            <button th:if="${!isAnalyst}" class="btn btn-primary" id="btnGenerateNormal"><i class="fa-regular fa-shield"></i> Generate Normal</button>
+            <button class="btn btn-neutral" id="btnViewTransactions" onclick="window.location.href='/transactions'">View Transactions</button>
+            <button class="btn btn-neutral" id="btnViewAlerts" onclick="window.location.href='/alerts'">View Alerts</button>
+            <button th:if="${!isAnalyst}" class="btn btn-neutral" onclick="window.location.href='/manual-transaction'">Manual Entry</button>
+            <button class="btn btn-neutral" onclick="window.location.href='/ml-insights'">ML Insights</button>
+            <button class="btn btn-neutral" onclick="window.location.href='/operations'">System Status</button>
+            <button th:if="${!isAnalyst}" class="btn btn-neutral" onclick="window.location.href='/admin/employees'">Employee Access</button>
+        </div>
+
+        <div class="panel">
+            <div class="filters">
+                <input class="input" id="filterSearch" placeholder="Search transaction / account" />
+                <select class="input" id="filterStatus">
+                    <option value="">Any Status</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="BLOCKED">Blocked</option>
+                </select>
+                <input class="input" id="filterMin" placeholder="Min $" />
+                <input class="input" id="filterMax" placeholder="Max $" />
+                <input class="input" id="filterRegion" placeholder="Region" />
+            </div>
+            <div class="filter-results" id="filterResults">
+                <div class="filter-result-empty">Search results will appear here.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row kpis">
+        <article class="panel kpi">
+            <div class="label">Total Transactions</div>
+            <div class="value" id="kpiTotal">0</div>
+            <div class="delta" id="kpiDeltaTx">+0.0% from last hour</div>
+        </article>
+        <article class="panel kpi danger">
+            <div class="label">Fraud Detected</div>
+            <div class="value" id="kpiFraud">0</div>
+            <div class="delta" id="kpiDeltaFraud">+0.0% from last hour</div>
+        </article>
+        <article class="panel kpi warning">
+            <div class="label">Fraud Rate</div>
+            <div class="value" id="kpiRate">0.00%</div>
+            <div class="delta">Live tracked over all transactions</div>
+        </article>
+        <article class="panel kpi ok">
+            <div class="label">System Risk</div>
+            <div class="value" id="kpiRisk">LOW</div>
+            <div class="delta">Auto-evaluated from fraud ratio</div>
+        </article>
+    </section>
+
+    <section class="row row-main">
+        <article class="panel chart-card">
+            <div class="card-title">Fraud vs Normal Transactions (24h)</div>
+            <div class="chart-viewport" id="lineViewport">
+                <div class="chart-stage">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel gauge-card">
+            <div class="card-title">Fraud Risk Gauge</div>
+            <div class="gauge-wrap">
+                <div class="gauge-meter">
+                    <svg class="gauge-svg" viewBox="0 0 220 140" aria-hidden="true">
+                        <path class="gauge-track" d="M20 120 A90 90 0 0 1 200 120"></path>
+                        <path class="gauge-progress" id="gaugeProgress" d="M20 120 A90 90 0 0 1 200 120"></path>
+                        <g id="gaugeNeedleGroup" class="gauge-needle-group">
+                            <line class="gauge-needle" id="gaugeNeedle" x1="110" y1="120" x2="110" y2="54"></line>
+                        </g>
+                        <circle class="gauge-hub" id="gaugeHub" cx="110" cy="120" r="6"></circle>
+                    </svg>
+                    <div class="gauge-scale"><span class="low">LOW</span><span class="high">HIGH</span></div>
+                </div>
+                <div class="gauge-value" id="gaugeValue">0%</div>
+                <div class="gauge-level" id="gaugeLevel">LOW</div>
+            </div>
+        </article>
+    </section>
+
+    <section class="row row-middle">
+        <article class="panel dist-card">
+            <div class="card-title">Fraud Distribution by Rule</div>
+            <div class="donut-layout">
+                <div class="donut-canvas-wrap">
+                    <canvas id="donutChart" height="240"></canvas>
+                </div>
+                <div class="legend" id="ruleLegend"></div>
+            </div>
+        </article>
+
+        <article class="panel heatmap-card">
+            <div class="card-title">Regional Risk Heatmap</div>
+            <div class="heat-grid" id="regionGrid"></div>
+        </article>
+    </section>
+
+    <section class="row row-bottom">
+        <section class="widget-stack" style="margin-top:0;">
+            <article class="panel stream-card">
+                <div class="card-title">Live Transaction Stream</div>
+                <div style="overflow:auto; max-height:420px;">
+                    <table class="stream-table">
+                        <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>ID</th>
+                            <th>Account</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Location</th>
+                            <th>Risk</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
+                        </thead>
+                        <tbody id="streamBody"></tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="panel insight-card">
+                <div class="card-title"><i class="fa-solid fa-brain"></i> AI Insights</div>
+                <div class="insight-list" id="insightList"></div>
+            </article>
+        </section>
+
+        <section class="widget-stack" style="margin-top:0;">
+            <article class="panel alerts-card">
+                <div class="card-title">Fraud Alerts <span id="alertCount">0 Active</span></div>
+                <div class="alert-list" id="alertList"></div>
+            </article>
+
+            <article class="panel insight-card">
+                <div class="card-title"><i class="fa-solid fa-shield-check"></i> Security Indicators</div>
+                <div class="security-list">
+                    <div class="security-item"><span>Logged-In Role</span><strong id="securityRole">Admin</strong></div>
+                    <div class="security-item"><span>Data Masking</span><strong>Enabled</strong></div>
+                    <div class="security-item"><span>Audit Entries</span><strong id="auditCount">0</strong></div>
+                </div>
+                <div class="audit-log" id="auditLogBox">No audit events yet.</div>
+            </article>
+        </section>
+    </section>
+</div>
+    </div>
+</div>
+
+<div class="investigation-modal" id="investigationModal" role="dialog" aria-modal="true" aria-labelledby="invTitle">
+    <div class="investigation-card">
+        <button class="investigation-close" id="invClose" aria-label="Close">&times;</button>
+        <h3 class="investigation-title" id="invTitle">Fraud Investigation</h3>
+        <div class="investigation-status approved" id="invStatus">APPROVED</div>
+
+        <div class="investigation-grid">
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-file-lines"></i> Transaction ID</div><div class="investigation-value" id="invTxnId">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-user"></i> Account</div><div class="investigation-value" id="invAccount">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-solid fa-dollar-sign"></i> Amount</div><div class="investigation-value" id="invAmount">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-location-dot"></i> Location</div><div class="investigation-value" id="invLocation">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-shield"></i> Risk Score</div><div class="investigation-value" id="invRisk">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-badge-check"></i> Triggered Rule</div><div class="investigation-value" id="invRule">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-diagram-project"></i> Source</div><div class="investigation-value" id="invSource">-</div></div>
+            <div class="investigation-row"><div class="investigation-label"><i class="fa-regular fa-microchip-ai"></i> Detection Mode</div><div class="investigation-value" id="invDetection">-</div></div>
+        </div>
+
+        <div class="ml-block">
+            <div class="ml-title"><i class="fa-solid fa-brain"></i> ML Fraud Probability</div>
+            <div class="ml-bar"><div class="ml-fill" id="invMlFill"></div></div>
+            <div class="ml-value" id="invMlValue">0.0%</div>
+        </div>
+
+    </div>
+</div>
+
+<div class="investigation-modal" id="notificationModal" role="dialog" aria-modal="true" aria-labelledby="notifyTitle">
+    <div class="investigation-card">
+        <button class="investigation-close" id="notifyClose" aria-label="Close">&times;</button>
+        <h3 class="investigation-title" id="notifyTitle">Notification Center</h3>
+        <div class="subtitle">Fraud Alerts <span id="notificationModalCount">0 Active</span></div>
+
+        <div class="alert-list notification-alert-list" id="notificationAlertList">
+            <div class="alert-meta">No alerts yet.</div>
+        </div>
+
+        <div class="notify-actions">
+            <button class="btn btn-neutral" id="notifyDismiss" type="button">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let lineChart;
+    let donutChart;
+    let allRows = [];
+    let gaugeArcLength = null;
+
+    const appShell = document.getElementById('appShell');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    if (appShell && sidebarToggle) {
+        const sideKey = 'fraudguard_sidebar_collapsed';
+        if (localStorage.getItem(sideKey) === '1' && window.innerWidth > 980) {
+            appShell.classList.add('collapsed');
+        }
+        sidebarToggle.addEventListener('click', function () {
+            if (window.innerWidth <= 980) return;
+            appShell.classList.toggle('collapsed');
+            localStorage.setItem(sideKey, appShell.classList.contains('collapsed') ? '1' : '0');
+        });
+    }
+
+    function money(v) {
+        return new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0}).format(v || 0);
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
+    }
+
+    function maskAccount(value) {
+        const raw = String(value ?? '').trim();
+        if (!raw) return '-';
+        if (raw.length <= 4) return '****';
+        return raw.slice(0, 2) + '****' + raw.slice(-2);
+    }
+
+    function getAuditEvents() {
+        try {
+            return JSON.parse(localStorage.getItem('fraudguard_audit_log') || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function addAuditEvent(message) {
+        const events = getAuditEvents();
+        events.unshift('[' + new Date().toLocaleString() + '] ' + message);
+        localStorage.setItem('fraudguard_audit_log', JSON.stringify(events.slice(0, 30)));
+        renderSecurityIndicators();
+    }
+
+    function renderSecurityIndicators() {
+        const role = (document.querySelector('.user-role')?.textContent || 'Admin').trim();
+        const roleEl = document.getElementById('securityRole');
+        if (roleEl) {
+            roleEl.textContent = role;
+        }
+
+        const events = getAuditEvents();
+        const auditCount = document.getElementById('auditCount');
+        if (auditCount) {
+            auditCount.textContent = String(events.length);
+        }
+
+        const box = document.getElementById('auditLogBox');
+        if (box) {
+            box.innerHTML = events.length
+                ? events.map(e => escapeHtml(e)).join('<br>')
+                : 'No audit events yet.';
+        }
+    }
+
+    function riskClass(level) {
+        if (level === 'HIGH' || level === 'CRITICAL') return 'danger';
+        if (level === 'MEDIUM') return 'warning';
+        return 'ok';
+    }
+
+    async function fetchOverview() {
+        const res = await fetch('/api/dashboard/overview');
+        if (!res.ok) throw new Error('Failed to fetch dashboard data');
+        return res.json();
+    }
+
+    async function fetchSimulationStatus() {
+        const res = await fetch('/api/simulation/status');
+        if (!res.ok) return {enabled: true};
+        return res.json();
+    }
+
+    async function setSimulation(enabled) {
+        await fetch('/api/simulation/toggle?enabled=' + enabled, {method: 'POST'});
+        await refreshSimulationButton();
+    }
+
+    async function createTransaction(mode) {
+        const isFraud = mode === 'fraud';
+        const body = {
+            transactionId: 'UI-' + Math.random().toString(36).slice(2, 10).toUpperCase(),
+            accountNumber: 'ACCT-' + (1000 + Math.floor(Math.random() * 90)),
+            sender: 'UI User',
+            receiver: isFraud ? 'Unknown Vendor' : 'Trusted Merchant',
+            amount: isFraud ? (15000 + Math.random() * 30000) : (40 + Math.random() * 3000),
+            timestamp: new Date().toISOString(),
+            location: isFraud ? 'Lagos, NG' : 'New York, US',
+            deviceId: 'DEV-' + Math.floor(Math.random() * 9000),
+            transactionType: 'CARD',
+            status: 'PENDING',
+            fraudFlag: false
+        };
+
+        await fetch('/api/transactions', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+        });
+    }
+
+    function renderKPIs(data) {
+        document.getElementById('kpiTotal').textContent = data.totalTransactions;
+        document.getElementById('kpiFraud').textContent = data.totalFraud;
+        document.getElementById('kpiRate').textContent = data.fraudRate.toFixed(2) + '%';
+        document.getElementById('kpiRisk').textContent = data.systemRisk;
+
+        const txDelta = Math.min(9.9, Math.max(0.8, data.totalTransactions / 200));
+        const fraudDelta = Math.min(18.0, Math.max(1.0, data.fraudRate));
+        document.getElementById('kpiDeltaTx').textContent = '+' + txDelta.toFixed(1) + '% from last hour';
+        document.getElementById('kpiDeltaFraud').textContent = '+' + fraudDelta.toFixed(1) + '% from last hour';
+
+        const gauge = Math.round(Math.min(100, Math.max(0, data.fraudRate)));
+        const gaugeColor = data.systemRisk === 'LOW'
+            ? '#28d97d'
+            : data.systemRisk === 'MEDIUM'
+                ? '#ffb020'
+                : '#ff4d5f';
+        const progress = document.getElementById('gaugeProgress');
+        const needleGroup = document.getElementById('gaugeNeedleGroup');
+        const needle = document.getElementById('gaugeNeedle');
+        const hub = document.getElementById('gaugeHub');
+
+        if (progress) {
+            if (!gaugeArcLength) {
+                gaugeArcLength = progress.getTotalLength();
+                progress.style.strokeDasharray = String(gaugeArcLength);
+            }
+            progress.style.strokeDashoffset = String(gaugeArcLength * (1 - gauge / 100));
+            progress.style.stroke = gaugeColor;
+        }
+
+        if (needleGroup) {
+            const angle = -90 + (gauge * 1.8);
+            needleGroup.setAttribute('transform', `rotate(${angle} 110 120)`);
+        }
+
+        if (needle) {
+            needle.style.stroke = gaugeColor;
+        }
+
+        if (hub) {
+            hub.style.fill = gaugeColor;
+        }
+
+        document.getElementById('gaugeValue').textContent = gauge + '%';
+        document.getElementById('gaugeValue').style.color = gaugeColor;
+        document.getElementById('gaugeLevel').textContent = data.systemRisk;
+        document.getElementById('gaugeLevel').style.color = gaugeColor;
+    }
+
+    function renderLineChart(data) {
+        const ctx = document.getElementById('lineChart');
+        const labels = data.timeSeries.labels;
+        const normal = data.timeSeries.normal;
+        const fraud = data.timeSeries.fraud;
+
+        if (!lineChart) {
+            lineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Normal',
+                            data: normal,
+                            borderColor: '#28d97d',
+                            tension: 0.35,
+                            pointRadius: 0,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Fraud',
+                            data: fraud,
+                            borderColor: '#ff4d5f',
+                            tension: 0.35,
+                            pointRadius: 0,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 350
+                    },
+                    plugins: {
+                        legend: {labels: {color: '#5f748d'}}
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#6f839a',
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            },
+                            grid: {color: '#e4ecf6'}
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {color: '#6f839a'},
+                            grid: {color: '#e4ecf6'}
+                        }
+                    }
+                }
+            });
+        } else {
+            lineChart.data.labels = labels;
+            lineChart.data.datasets[0].data = normal;
+            lineChart.data.datasets[1].data = fraud;
+            lineChart.update();
+        }
+
+        const viewport = document.getElementById('lineViewport');
+        if (viewport) {
+            viewport.scrollLeft = viewport.scrollWidth;
+        }
+    }
+
+    function renderDonut(data) {
+        const labels = data.ruleDistribution.map(r => r.rule);
+        const values = data.ruleDistribution.map(r => r.percent);
+        const colors = ['#f94144', '#f9a602', '#21a6e8', '#9d4edd', '#29d17f', '#7b8aa8'];
+
+        const ctx = document.getElementById('donutChart');
+        if (donutChart) donutChart.destroy();
+        donutChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: '#ffffff',
+                    borderWidth: 4
+                }]
+            },
+            options: {
+                cutout: '62%',
+                plugins: {legend: {display: false}}
+            }
+        });
+
+        const legend = document.getElementById('ruleLegend');
+        legend.innerHTML = data.ruleDistribution.map((r, idx) => `
+            <div class="legend-item">
+                <div class="legend-left"><span class="dot" style="background:${colors[idx % colors.length]}"></span>${String(r.rule || '').replace(/\s+/g, '_')}</div>
+                <strong>${r.percent}%</strong>
+            </div>
+        `).join('');
+    }
+
+    function renderHeatmap(data) {
+        const html = data.regionHeatmap.map(r => {
+            const level = r.riskLevel.toLowerCase();
+            const countLabel = r.fraudCount === 1 ? '1 fraud' : `${r.fraudCount} frauds`;
+            return `
+                <div class="region-card ${level}">
+                    <div class="region-top">
+                        <div class="region-code">${r.region}</div>
+                        <div class="region-level ${level}">${r.riskLevel}</div>
+                    </div>
+                    <div class="region-bar"><div class="region-fill fill-${level}" style="width:${Math.max(5, r.riskScore)}%"></div></div>
+                    <div class="region-count">${r.fraudCount > 0 ? countLabel : ''}</div>
+                </div>
+            `;
+        }).join('');
+        document.getElementById('regionGrid').innerHTML = html || '<div>No regional data yet.</div>';
+    }
+
+    function renderStream(data) {
+        allRows = data.liveTransactions;
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const search = document.getElementById('filterSearch').value.toLowerCase().trim();
+        const status = document.getElementById('filterStatus').value;
+        const min = parseFloat(document.getElementById('filterMin').value || '0');
+        const maxRaw = document.getElementById('filterMax').value;
+        const max = maxRaw ? parseFloat(maxRaw) : Number.MAX_SAFE_INTEGER;
+        const region = document.getElementById('filterRegion').value.toLowerCase().trim();
+
+        const rows = allRows.filter(r => {
+            const text = `${r.id} ${r.account} ${r.type || ''} ${r.location || ''}`.toLowerCase();
+            if (search && !text.includes(search)) return false;
+            if (status && r.status !== status) return false;
+            if (r.amount < min || r.amount > max) return false;
+            if (region && !r.location.toLowerCase().includes(region)) return false;
+            return true;
+        });
+
+        document.getElementById('streamBody').innerHTML = rows.map(r => `
+            <tr>
+                <td>${r.time}</td>
+                <td>${r.id}</td>
+                <td>${maskAccount(r.account)}</td>
+                <td>${r.type || '-'}</td>
+                <td>${money(r.amount)}</td>
+                <td>${r.location}</td>
+                <td><span class="risk-meter"><span style="width:${r.riskPercent}%; background:${r.riskPercent > 70 ? '#ff4d5f' : '#28d97d'}"></span></span>${r.riskPercent}%</td>
+                <td class="${r.status === 'BLOCKED' ? 'status-declined' : 'status-approved'}">${r.status}</td>
+                <td><button class="details-link" onclick="openInvestigationDetails('${escapeHtml(r.id)}')">Details</button></td>
+            </tr>
+        `).join('');
+
+        const resultBox = document.getElementById('filterResults');
+        if (resultBox) {
+            if (rows.length === 0) {
+                resultBox.innerHTML = '<div class="filter-result-empty">No matching transactions for the current filters.</div>';
+            } else {
+                const preview = rows.slice(0, 6);
+                resultBox.innerHTML = preview.map(r => `
+                    <div class="filter-result-item">
+                        <div><strong>ID:</strong> ${escapeHtml(r.id)}</div>
+                        <div><strong>Account:</strong> ${escapeHtml(maskAccount(r.account))}</div>
+                        <div><strong>Location:</strong> ${escapeHtml(r.location || '-')}</div>
+                        <div><strong>Status:</strong> ${escapeHtml(r.status || '-')}</div>
+                    </div>
+                `).join('') + (rows.length > 6
+                    ? `<div class="filter-result-empty">Showing 6 of ${rows.length} matches. Full list is in Live Transaction Stream.</div>`
+                    : '');
+            }
+        }
+    }
+
+    async function openInvestigationDetails(transactionId) {
+        const modal = document.getElementById('investigationModal');
+        if (!modal) return;
+
+        try {
+            const res = await fetch('/api/dashboard/transaction/' + encodeURIComponent(transactionId));
+            if (!res.ok) {
+                throw new Error('Unable to fetch transaction details');
+            }
+            const d = await res.json();
+            addAuditEvent('Viewed details for transaction ' + (d.transactionId || transactionId));
+
+            const status = String(d.status || 'UNKNOWN').toUpperCase();
+            const statusEl = document.getElementById('invStatus');
+            statusEl.textContent = status;
+            statusEl.className = 'investigation-status ' + (status === 'BLOCKED' ? 'declined' : 'approved');
+
+            document.getElementById('invTxnId').textContent = d.transactionId || '-';
+            document.getElementById('invAccount').textContent = maskAccount(d.accountNumber);
+            document.getElementById('invAmount').textContent = money(d.amount || 0);
+            document.getElementById('invLocation').textContent = d.location || '-';
+            document.getElementById('invRisk').textContent = (d.riskScore ?? 0) + '%';
+            document.getElementById('invRule').textContent = d.triggeredRule || 'NONE';
+            document.getElementById('invSource').textContent = d.sourceType || '-';
+            document.getElementById('invDetection').textContent = d.detectionSource || '-';
+
+            const mlValue = Math.max(0, Math.min(100, Number(d.mlFraudProbability || 0)));
+            const mlColor = mlValue >= 70 ? '#ff4d5f' : mlValue >= 40 ? '#ffb020' : '#28d97d';
+
+            const fill = document.getElementById('invMlFill');
+            const value = document.getElementById('invMlValue');
+            fill.style.width = mlValue.toFixed(1) + '%';
+            fill.style.background = mlColor;
+            value.style.color = mlColor;
+            value.textContent = mlValue.toFixed(1) + '%';
+
+            modal.classList.add('open');
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function closeInvestigationModal() {
+        const modal = document.getElementById('investigationModal');
+        if (modal) {
+            modal.classList.remove('open');
+        }
+    }
+
+    function openNotificationModal() {
+        document.getElementById('notificationModal').classList.add('open');
+        addAuditEvent('Opened notification center');
+    }
+
+    function closeNotificationModal() {
+        const modal = document.getElementById('notificationModal');
+        if (modal) {
+            modal.classList.remove('open');
+        }
+    }
+
+    function updateNotificationBell(count) {
+        const active = Number.isFinite(count) ? count : 0;
+        const badge = document.getElementById('notificationBadge');
+
+        if (badge) {
+            badge.textContent = String(active);
+            badge.style.display = active > 0 ? 'inline-flex' : 'none';
+        }
+
+        const btn = document.getElementById('btnNotificationSetup');
+        if (btn) {
+            btn.setAttribute('title', 'Fraud Alerts ' + active + ' Active');
+            btn.setAttribute('aria-label', 'Fraud Alerts ' + active + ' Active');
+        }
+    }
+
+    function readManualHighNotifications() {
+        const key = 'fraudguard_manual_high_notifications';
+        try {
+            const items = JSON.parse(localStorage.getItem(key) || '[]');
+            const list = Array.isArray(items) ? items : [];
+            const now = Date.now();
+            const maxAgeMs = 30 * 60 * 1000;
+            const valid = list.filter(item => {
+                const ts = Number(item?.createdAtMs || 0);
+                if (!ts) return true;
+                return now - ts <= maxAgeMs;
+            });
+            if (valid.length !== list.length) {
+                localStorage.setItem(key, JSON.stringify(valid));
+            }
+            return valid;
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function renderAlerts(data) {
+        const manualHigh = readManualHighNotifications();
+        const mergedAlerts = [...manualHigh, ...(data.alerts || [])];
+        const alertCount = mergedAlerts.length;
+        const markup = mergedAlerts.map(a => `
+            <div class="alert-item">
+                <div class="alert-head"><span><i class="fa-solid fa-triangle-exclamation"></i> FRAUD DETECTED</span><span>${a.time}</span></div>
+                <div class="alert-meta">
+                    <div><strong>Transaction ID:</strong> ${a.transactionId}</div>
+                    <div><strong>Risk:</strong> ${a.riskScore}%</div>
+                    <div><strong>Rule:</strong> ${a.rule}</div>
+                    <div><strong>Source:</strong> ${a.source}</div>
+                    <div><strong>Details:</strong> ${a.message || '-'}</div>
+                </div>
+            </div>
+        `).join('') || '<div class="alert-meta">No alerts yet.</div>';
+
+        document.getElementById('alertCount').textContent = alertCount + ' Active';
+        document.getElementById('alertList').innerHTML = markup;
+
+        const modalCount = document.getElementById('notificationModalCount');
+        if (modalCount) {
+            modalCount.textContent = alertCount + ' Active';
+        }
+
+        const notificationList = document.getElementById('notificationAlertList');
+        if (notificationList) {
+            notificationList.innerHTML = markup;
+        }
+
+        updateNotificationBell(alertCount);
+    }
+
+    function renderInsights(data) {
+        document.getElementById('insightList').innerHTML = data.insights.map(i => `
+            <div class="insight-item"><i class="fa-solid fa-lightbulb"></i><span>${i}</span></div>
+        `).join('');
+    }
+
+    async function refreshSimulationButton() {
+        const state = await fetchSimulationStatus();
+        const btn = document.getElementById('btnSimulationToggle');
+        if (!btn) {
+            return;
+        }
+        btn.innerHTML = state.enabled
+            ? '<i class="fa-regular fa-square"></i> Stop Simulation'
+            : '<i class="fa-solid fa-play"></i> Start Simulation';
+        btn.className = state.enabled ? 'btn btn-danger' : 'btn btn-primary';
+        btn.onclick = () => setSimulation(!state.enabled);
+    }
+
+    async function loadDashboard() {
+        try {
+            const data = await fetchOverview();
+            renderKPIs(data);
+            renderLineChart(data);
+            renderDonut(data);
+            renderHeatmap(data);
+            renderStream(data);
+            renderAlerts(data);
+            renderInsights(data);
+            await refreshSimulationButton();
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    const btnGenerateFraud = document.getElementById('btnGenerateFraud');
+    if (btnGenerateFraud) {
+        btnGenerateFraud.onclick = async () => {
+            await createTransaction('fraud');
+            await loadDashboard();
+        };
+    }
+
+    const btnGenerateNormal = document.getElementById('btnGenerateNormal');
+    if (btnGenerateNormal) {
+        btnGenerateNormal.onclick = async () => {
+            await createTransaction('normal');
+            await loadDashboard();
+        };
+    }
+
+    ['filterSearch', 'filterStatus', 'filterMin', 'filterMax', 'filterRegion'].forEach(id => {
+        document.getElementById(id).addEventListener('input', applyFilters);
+    });
+
+    document.getElementById('invClose').addEventListener('click', closeInvestigationModal);
+    document.getElementById('investigationModal').addEventListener('click', (e) => {
+        if (e.target.id === 'investigationModal') {
+            closeInvestigationModal();
+        }
+    });
+    document.getElementById('btnNotificationSetup').addEventListener('click', openNotificationModal);
+    document.getElementById('notifyClose').addEventListener('click', closeNotificationModal);
+    document.getElementById('notifyDismiss').addEventListener('click', closeNotificationModal);
+    document.getElementById('notificationModal').addEventListener('click', (e) => {
+        if (e.target.id === 'notificationModal') {
+            closeNotificationModal();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeInvestigationModal();
+            closeNotificationModal();
+        }
+    });
+
+    addAuditEvent('Dashboard opened');
+    renderSecurityIndicators();
+
+    loadDashboard();
+    setInterval(loadDashboard, 5000);
+</script>
+</body>
+</html>

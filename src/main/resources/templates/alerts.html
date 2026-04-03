@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fraud Alerts</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fbff;
+            --surface: #ffffff;
+            --line: #dbe6f3;
+            --ink: #1f2d3d;
+            --muted: #607286;
+            --danger: #ff4d5f;
+            --ok: #28d97d;
+            --warn: #ffb020;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 92% 8%, #daf4f7 0%, transparent 35%),
+                linear-gradient(180deg, #f7fbfe 0%, var(--bg) 100%);
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .app-shell {
+            --sidebar-width: 300px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        }
+
+        .app-shell.collapsed { --sidebar-width: 92px; }
+
+        .sidebar {
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 20px 14px;
+            border-right: 1px solid #314a62;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image:
+                linear-gradient(#b7c6d8 1px, transparent 1px),
+                linear-gradient(90deg, #b7c6d8 1px, transparent 1px);
+            background-size: 52px 52px;
+        }
+
+        .sidebar > * { position: relative; z-index: 1; }
+
+        .sidebar-toggle {
+            width: 100%;
+            height: 42px;
+            border: 1px solid #3f556c;
+            border-radius: 10px;
+            background: #25384a;
+            color: #d6e0ea;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ffffff;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 0 10px 16px;
+        }
+
+        .brand i { color: #1f7bff; font-size: 1.65rem; }
+
+        .side-link {
+            color: #bdc3c7;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 5px;
+            border-left: 3px solid transparent;
+            font-size: 1.02rem;
+            white-space: nowrap;
+        }
+
+        .side-link i { width: 20px; color: #c6d0da; text-align: center; }
+
+        .side-link:hover,
+        .side-link.active {
+            background-color: #34495e;
+            color: #ffffff;
+            border-left-color: #3498db;
+        }
+
+        .side-link:hover i,
+        .side-link.active i { color: #ffffff; }
+
+        .side-label { display: inline; }
+
+        .app-shell.collapsed .brand { justify-content: center; font-size: 0; }
+        .app-shell.collapsed .brand i { font-size: 1.65rem; margin: 0; }
+        .app-shell.collapsed .side-link { justify-content: center; padding-left: 10px; padding-right: 10px; }
+        .app-shell.collapsed .side-label { display: none; }
+
+        .main-pane { padding: 0 0 20px; }
+        .wrap { width: min(1180px, 94vw); margin: 22px auto 34px; }
+
+        .hero {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 24px rgba(14, 30, 50, 0.08);
+            margin-bottom: 14px;
+        }
+
+        .hero h1 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.8rem); }
+        .hero p { margin: 6px 0 0; color: var(--muted); }
+
+        .banner {
+            border-radius: 12px;
+            border: 1px solid #f0c2c8;
+            background: #fff4f5;
+            color: #a33a45;
+            padding: 12px 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 24px rgba(14, 30, 50, 0.08);
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 260px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--ink);
+            padding: 10px 12px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.92rem;
+        }
+
+        .search-clear {
+            border: 1px solid #d4deea;
+            background: #f7fbff;
+            color: #576c84;
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .search-meta {
+            margin: 0 0 12px;
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e6edf6;
+            padding: 10px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            color: var(--muted);
+            text-transform: uppercase;
+            font-size: 0.76rem;
+            letter-spacing: 0.08em;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .tag.warn { color: #9f6500; background: #fff3dd; }
+        .tag.neutral { color: #4f6175; background: #edf2f8; }
+        .danger { color: var(--danger); font-weight: 700; }
+        .muted { color: var(--muted); }
+
+        .btn-soft {
+            height: 32px;
+            border-radius: 9px;
+            border: 1px solid #d4deea;
+            background: #f7fbff;
+            color: #576c84;
+            padding: 0 10px;
+            font-weight: 700;
+            font-size: 0.78rem;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 980px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar { min-height: auto; }
+            .app-shell.collapsed .side-label { display: inline; }
+            .app-shell.collapsed .brand { font-size: 1.9rem; justify-content: flex-start; }
+            .wrap { width: min(1180px, 96vw); margin: 16px auto 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+    <aside class="sidebar">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+        <h4 class="brand"><i class="fas fa-shield-alt"></i> FraudGuard</h4>
+        <a class="side-link" th:href="@{/dashboard}" th:classappend="${currentUri.startsWith('/dashboard') ? ' active' : ''}"><i class="fas fa-chart-line"></i><span class="side-label">Dashboard</span></a>
+        <a class="side-link" th:href="@{/transactions}" th:classappend="${currentUri.startsWith('/transactions') ? ' active' : ''}"><i class="fas fa-list"></i><span class="side-label">Transactions</span></a>
+        <a class="side-link" th:href="@{/alerts}" th:classappend="${currentUri.startsWith('/alerts') ? ' active' : ''}"><i class="fas fa-bell"></i><span class="side-label">Fraud Alerts</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/manual-transaction}" th:classappend="${currentUri.startsWith('/manual-transaction') ? ' active' : ''}"><i class="fas fa-keyboard"></i><span class="side-label">Manual Entry</span></a>
+        <a class="side-link" th:href="@{/ml-insights}" th:classappend="${currentUri.startsWith('/ml-insights') ? ' active' : ''}"><i class="fas fa-brain"></i><span class="side-label">ML Insights</span></a>
+        <a class="side-link" th:href="@{/operations}" th:classappend="${currentUri.startsWith('/operations') ? ' active' : ''}"><i class="fas fa-server"></i><span class="side-label">System Status</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/admin/employees}" th:classappend="${currentUri.startsWith('/admin/employees') ? ' active' : ''}"><i class="fas fa-users-cog"></i><span class="side-label">Employee Access</span></a>
+    </aside>
+
+    <main class="main-pane">
+        <div class="wrap">
+            <section class="hero">
+                <h1>Fraud Alerts</h1>
+                <p class="muted">High-risk detections requiring analyst attention</p>
+            </section>
+
+            <div class="banner"><i class="fas fa-exclamation-triangle"></i> High Security Risk Actions Required</div>
+
+            <section class="panel">
+                <div class="tools">
+                    <input id="alertSearch" class="search-input" type="search" placeholder="Search alerts (ID, transaction, source, rule, risk, details)" autocomplete="off" />
+                    <button id="alertSearchClear" class="search-clear" type="button">Clear</button>
+                </div>
+                <p id="alertSearchMeta" class="search-meta">Showing current alerts</p>
+                <div style="overflow:auto; max-height:640px;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Alert ID</th>
+                            <th>Time Detected</th>
+                            <th>Transaction ID</th>
+                            <th>Source</th>
+                            <th>Rule Engine Hit</th>
+                            <th>Risk Score</th>
+                            <th>Details</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="alertBody">
+                        <tr th:each="alert : ${alerts}" class="alert-row">
+                            <td th:text="${'#' + alert.alertId}"></td>
+                            <td th:text="${#temporals.format(alert.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                            <td style="font-weight:700;" th:text="${alert.transactionId}"></td>
+                            <td><span class="tag neutral" th:text="${alert.detectionSource != null ? alert.detectionSource : 'RULE_BASED'}"></span></td>
+                            <td><span class="tag warn" th:text="${alert.ruleTriggered}"></span></td>
+                            <td class="danger" th:text="${alert.riskScore + '/100'}"></td>
+                            <td class="muted" th:text="${alert.message}"></td>
+                            <td><button class="btn-soft" type="button" disabled>Investigate</button></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(alerts)}">
+                            <td colspan="8" style="color: #177643; font-weight:700;">No active fraud alerts. System is clear.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    const shell = document.getElementById('appShell');
+    const toggle = document.getElementById('sidebarToggle');
+    const key = 'fraudguard_sidebar_collapsed';
+    if (!shell || !toggle) return;
+
+    if (localStorage.getItem(key) === '1' && window.innerWidth > 980) {
+        shell.classList.add('collapsed');
+    }
+
+    toggle.addEventListener('click', function () {
+        if (window.innerWidth <= 980) return;
+        shell.classList.toggle('collapsed');
+        localStorage.setItem(key, shell.classList.contains('collapsed') ? '1' : '0');
+    });
+
+    const searchInput = document.getElementById('alertSearch');
+    const clearBtn = document.getElementById('alertSearchClear');
+    const meta = document.getElementById('alertSearchMeta');
+    const tbody = document.getElementById('alertBody');
+    if (!searchInput || !clearBtn || !meta || !tbody) {
+        return;
+    }
+
+    const rows = Array.from(tbody.querySelectorAll('tr.alert-row'));
+    const noDataRow = tbody.querySelector('tr:not(.alert-row)');
+
+    function ensureNoMatchRow() {
+        let row = document.getElementById('alertNoMatchRow');
+        if (row) return row;
+
+        row = document.createElement('tr');
+        row.id = 'alertNoMatchRow';
+        row.style.display = 'none';
+        row.innerHTML = '<td colspan="8" class="muted">No matching alerts found.</td>';
+        tbody.appendChild(row);
+        return row;
+    }
+
+    const noMatchRow = ensureNoMatchRow();
+
+    function updateFilter() {
+        if (rows.length === 0) {
+            meta.textContent = 'Showing current alerts';
+            return;
+        }
+
+        const term = String(searchInput.value || '').trim().toLowerCase();
+        let visible = 0;
+
+        rows.forEach(function (row) {
+            const text = row.textContent ? row.textContent.toLowerCase() : '';
+            const matched = !term || text.includes(term);
+            row.style.display = matched ? '' : 'none';
+            if (matched) visible += 1;
+        });
+
+        if (noDataRow) {
+            noDataRow.style.display = rows.length === 0 ? '' : 'none';
+        }
+
+        if (term) {
+            meta.textContent = 'Showing ' + visible + ' of ' + rows.length + ' alerts for "' + term + '"';
+        } else {
+            meta.textContent = 'Showing ' + rows.length + ' current alerts';
+        }
+
+        noMatchRow.style.display = visible === 0 ? '' : 'none';
+    }
+
+    searchInput.addEventListener('input', updateFilter);
+    clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        updateFilter();
+        searchInput.focus();
+    });
+
+    updateFilter();
+})();
+</script>
+</body>
+</html>

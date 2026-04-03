@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transactions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8fbff;
+            --surface: #ffffff;
+            --line: #dbe6f3;
+            --ink: #1f2d3d;
+            --muted: #607286;
+            --brand: #1fb4ff;
+            --danger: #ff4d5f;
+            --ok: #28d97d;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 92% 8%, #daf4f7 0%, transparent 35%),
+                linear-gradient(180deg, #f7fbfe 0%, var(--bg) 100%);
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .app-shell {
+            --sidebar-width: 300px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        }
+
+        .app-shell.collapsed { --sidebar-width: 92px; }
+
+        .sidebar {
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 20px 14px;
+            border-right: 1px solid #314a62;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image:
+                linear-gradient(#b7c6d8 1px, transparent 1px),
+                linear-gradient(90deg, #b7c6d8 1px, transparent 1px);
+            background-size: 52px 52px;
+        }
+
+        .sidebar > * { position: relative; z-index: 1; }
+
+        .sidebar-toggle {
+            width: 100%;
+            height: 42px;
+            border: 1px solid #3f556c;
+            border-radius: 10px;
+            background: #25384a;
+            color: #d6e0ea;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ffffff;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 0 10px 16px;
+        }
+
+        .brand i { color: #1f7bff; font-size: 1.65rem; }
+
+        .side-link {
+            color: #bdc3c7;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 5px;
+            border-left: 3px solid transparent;
+            font-size: 1.02rem;
+            white-space: nowrap;
+        }
+
+        .side-link i { width: 20px; color: #c6d0da; text-align: center; }
+
+        .side-link:hover,
+        .side-link.active {
+            background-color: #34495e;
+            color: #ffffff;
+            border-left-color: #3498db;
+        }
+
+        .side-link:hover i,
+        .side-link.active i { color: #ffffff; }
+
+        .side-label { display: inline; }
+
+        .app-shell.collapsed .brand { justify-content: center; font-size: 0; }
+        .app-shell.collapsed .brand i { font-size: 1.65rem; margin: 0; }
+        .app-shell.collapsed .side-link { justify-content: center; padding-left: 10px; padding-right: 10px; }
+        .app-shell.collapsed .side-label { display: none; }
+
+        .main-pane { padding: 0 0 20px; }
+        .wrap { width: min(1180px, 94vw); margin: 22px auto 34px; }
+
+        .hero {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 24px rgba(14, 30, 50, 0.08);
+            margin-bottom: 14px;
+        }
+
+        .hero h1 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.8rem); }
+        .hero p { margin: 6px 0 0; color: var(--muted); }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 24px rgba(14, 30, 50, 0.08);
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 260px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--ink);
+            padding: 10px 12px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.92rem;
+        }
+
+        .search-clear {
+            border: 1px solid #c7d8ea;
+            background: #eef5ff;
+            color: #2e4f78;
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+        }
+
+        .search-meta {
+            margin: 0 0 12px;
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e6edf6;
+            padding: 10px 8px;
+            text-align: left;
+        }
+
+        th {
+            color: var(--muted);
+            text-transform: uppercase;
+            font-size: 0.76rem;
+            letter-spacing: 0.08em;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .tag.ok { color: #1b74b3; background: #dbeeff; }
+        .tag.danger { color: var(--danger); background: #feeced; }
+        .tag.info { color: #1b74b3; background: #e9f4ff; }
+        .tag.neutral { color: #4f6175; background: #edf2f8; }
+
+        .row-danger { background: #ffe3e8; }
+        .row-source { background: #e2efff; }
+
+        .muted { color: var(--muted); }
+        .danger { color: var(--danger); font-weight: 700; }
+
+        @media (max-width: 980px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar { min-height: auto; }
+            .app-shell.collapsed .side-label { display: inline; }
+            .app-shell.collapsed .brand { font-size: 1.9rem; justify-content: flex-start; }
+            .wrap { width: min(1180px, 96vw); margin: 16px auto 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+    <aside class="sidebar">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+        <h4 class="brand"><i class="fas fa-shield-alt"></i> FraudGuard</h4>
+        <a class="side-link" th:href="@{/dashboard}" th:classappend="${currentUri.startsWith('/dashboard') ? ' active' : ''}"><i class="fas fa-chart-line"></i><span class="side-label">Dashboard</span></a>
+        <a class="side-link" th:href="@{/transactions}" th:classappend="${currentUri.startsWith('/transactions') ? ' active' : ''}"><i class="fas fa-list"></i><span class="side-label">Transactions</span></a>
+        <a class="side-link" th:href="@{/alerts}" th:classappend="${currentUri.startsWith('/alerts') ? ' active' : ''}"><i class="fas fa-bell"></i><span class="side-label">Fraud Alerts</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/manual-transaction}" th:classappend="${currentUri.startsWith('/manual-transaction') ? ' active' : ''}"><i class="fas fa-keyboard"></i><span class="side-label">Manual Entry</span></a>
+        <a class="side-link" th:href="@{/ml-insights}" th:classappend="${currentUri.startsWith('/ml-insights') ? ' active' : ''}"><i class="fas fa-brain"></i><span class="side-label">ML Insights</span></a>
+        <a class="side-link" th:href="@{/operations}" th:classappend="${currentUri.startsWith('/operations') ? ' active' : ''}"><i class="fas fa-server"></i><span class="side-label">System Status</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/admin/employees}" th:classappend="${currentUri.startsWith('/admin/employees') ? ' active' : ''}"><i class="fas fa-users-cog"></i><span class="side-label">Employee Access</span></a>
+    </aside>
+
+    <main class="main-pane">
+        <div class="wrap">
+            <section class="hero">
+                <h1>All Transactions</h1>
+                <p class="muted">Auto-refresh every 5 seconds</p>
+            </section>
+
+            <section class="panel">
+                <div class="tools">
+                    <input id="txSearch" class="search-input" type="search" placeholder="Search transactions (TxID, account, type, location, source, status)" autocomplete="off" />
+                    <button id="txSearchClear" class="search-clear" type="button">Clear</button>
+                </div>
+                <p id="searchMeta" class="search-meta">Showing latest transactions</p>
+                <div style="overflow:auto; max-height:640px;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>TxID</th>
+                            <th>Time</th>
+                            <th>Account</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>Amount</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody id="txBody">
+                        <tr th:each="txn : ${transactions}"
+                            th:classappend="${txn.fraudFlag ? 'row-danger' : ((#strings.startsWith(txn.transactionId, 'UI-') or #strings.startsWith(txn.transactionId, 'SIM-')) ? 'row-source' : '')}">
+                            <td style="font-weight:700;" th:text="${txn.transactionId}"></td>
+                            <td th:text="${txn.timestamp != null ? #temporals.format(txn.timestamp, 'yyyy-MM-dd HH:mm:ss') : '-'}"></td>
+                            <td th:text="${txn.accountNumber}"></td>
+                            <td th:text="${txn.transactionType}"></td>
+                            <td th:text="${txn.location}"></td>
+                            <td th:text="${'$' + #numbers.formatDecimal(txn.amount, 1, 2)}"></td>
+                            <td>
+                                <span th:if="${#strings.startsWith(txn.transactionId, 'UI-')}" class="tag info">Manual</span>
+                                <span th:if="${#strings.startsWith(txn.transactionId, 'SIM-')}" class="tag info">Simulation</span>
+                                <span th:unless="${#strings.startsWith(txn.transactionId, 'UI-') or #strings.startsWith(txn.transactionId, 'SIM-')}" class="tag neutral">Dataset/API</span>
+                            </td>
+                            <td>
+                                <span th:if="${txn.fraudFlag or #strings.equalsIgnoreCase(txn.status, 'DECLINED')}" class="tag danger">Blocked</span>
+                                <span th:unless="${txn.fraudFlag or #strings.equalsIgnoreCase(txn.status, 'DECLINED')}" class="tag ok">Approved</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(transactions)}">
+                            <td colspan="8" class="muted">No manual or simulation transactions available.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    const shell = document.getElementById('appShell');
+    const toggle = document.getElementById('sidebarToggle');
+    const key = 'fraudguard_sidebar_collapsed';
+    if (shell && toggle) {
+        if (localStorage.getItem(key) === '1' && window.innerWidth > 980) {
+            shell.classList.add('collapsed');
+        }
+        toggle.addEventListener('click', function () {
+            if (window.innerWidth <= 980) return;
+            shell.classList.toggle('collapsed');
+            localStorage.setItem(key, shell.classList.contains('collapsed') ? '1' : '0');
+        });
+    }
+
+    const txBody = document.getElementById('txBody');
+    const txSearch = document.getElementById('txSearch');
+    const txSearchClear = document.getElementById('txSearchClear');
+    const searchMeta = document.getElementById('searchMeta');
+    let latestRows = [];
+
+    function fmtDate(value) {
+        if (!value) return '-';
+        if (Array.isArray(value) && value.length >= 6) {
+            const millis = value.length > 6 ? Math.floor(value[6] / 1000000) : 0;
+            const dArr = new Date(value[0], value[1] - 1, value[2], value[3], value[4], value[5], millis);
+            if (!Number.isNaN(dArr.getTime())) {
+                return dArr.toLocaleString('en-CA', {hour12: false}).replace(',', '');
+            }
+        }
+
+        const d = new Date(value);
+        if (!Number.isNaN(d.getTime())) {
+            return d.toLocaleString('en-CA', {hour12: false}).replace(',', '');
+        }
+
+        return String(value);
+    }
+
+    function fmtMoney(value) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value || 0));
+    }
+
+    function sourceType(id) {
+        if (!id) return 'Unknown';
+        if (id.startsWith('UI-')) return 'Manual Input';
+        if (id.startsWith('SIM-')) return 'Simulation';
+        return 'Dataset/API';
+    }
+
+    function sourceBadge(type) {
+        if (type === 'Manual Input') return '<span class="tag info">Manual</span>';
+        if (type === 'Simulation') return '<span class="tag info">Simulation</span>';
+        return '<span class="tag neutral">Dataset/API</span>';
+    }
+
+    function statusBadge(tx) {
+        if (tx.fraudFlag || String(tx.status || '').toUpperCase() === 'DECLINED') {
+            return '<span class="tag danger">Blocked</span>';
+        }
+        return '<span class="tag ok">Approved</span>';
+    }
+
+    function matchesSearch(tx, term) {
+        if (!term) return true;
+        const source = sourceType(tx.transactionId);
+        const status = (tx.fraudFlag || String(tx.status || '').toUpperCase() === 'DECLINED') ? 'Blocked' : 'Approved';
+        const haystack = [
+            tx.transactionId,
+            tx.accountNumber,
+            tx.transactionType,
+            tx.location,
+            source,
+            status,
+            tx.amount
+        ].map(function (v) { return String(v || '').toLowerCase(); }).join(' ');
+
+        return haystack.includes(term);
+    }
+
+    function renderTransactions(rows) {
+        const term = String((txSearch && txSearch.value) || '').trim().toLowerCase();
+        const filtered = rows.filter(function (tx) { return matchesSearch(tx, term); });
+
+        if (searchMeta) {
+            if (term) {
+                searchMeta.textContent = 'Showing ' + filtered.length + ' of ' + rows.length + ' transactions for "' + term + '"';
+            } else {
+                searchMeta.textContent = 'Showing latest transactions';
+            }
+        }
+
+        if (!Array.isArray(filtered) || filtered.length === 0) {
+            const emptyMessage = term
+                ? 'No matching manual or simulation transactions found.'
+                : 'No manual or simulation transactions available.';
+            txBody.innerHTML = '<tr><td colspan="8" class="muted">' + emptyMessage + '</td></tr>';
+            return;
+        }
+
+        txBody.innerHTML = filtered.map(function (tx) {
+            const source = sourceType(tx.transactionId);
+            const isFraud = tx.fraudFlag || String(tx.status || '').toUpperCase() === 'DECLINED';
+            const isSourceTx = String(tx.transactionId || '').startsWith('UI-')
+                || String(tx.transactionId || '').startsWith('SIM-');
+            const trClass = isFraud ? 'row-danger' : (isSourceTx ? 'row-source' : '');
+            return '<tr class="' + trClass + '">' 
+                + '<td style="font-weight:700;">' + (tx.transactionId || '-') + '</td>'
+                + '<td>' + fmtDate(tx.timestamp) + '</td>'
+                + '<td>' + (tx.accountNumber || '-') + '</td>'
+                + '<td>' + (tx.transactionType || '-') + '</td>'
+                + '<td>' + (tx.location || '-') + '</td>'
+                + '<td>' + fmtMoney(tx.amount) + '</td>'
+                + '<td>' + sourceBadge(source) + '</td>'
+                + '<td>' + statusBadge(tx) + '</td>'
+                + '</tr>';
+        }).join('');
+    }
+
+    async function refreshTransactions() {
+        try {
+            const res = await fetch('/api/transactions');
+            if (!res.ok) throw new Error('Failed to fetch transactions');
+
+            const rows = await res.json();
+            latestRows = Array.isArray(rows) ? rows : [];
+            renderTransactions(latestRows);
+        } catch (err) {
+            txBody.innerHTML = '<tr><td colspan="8" class="danger">' + String(err) + '</td></tr>';
+        }
+    }
+
+    if (txSearch) {
+        txSearch.addEventListener('input', function () {
+            renderTransactions(latestRows);
+        });
+    }
+
+    if (txSearchClear && txSearch) {
+        txSearchClear.addEventListener('click', function () {
+            txSearch.value = '';
+            renderTransactions(latestRows);
+            txSearch.focus();
+        });
+    }
+
+    refreshTransactions();
+    setInterval(refreshTransactions, 5000);
+})();
+</script>
+</body>
+</html>

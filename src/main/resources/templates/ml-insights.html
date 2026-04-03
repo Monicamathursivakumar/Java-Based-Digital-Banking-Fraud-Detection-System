@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ML Insights</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fffdf8;
+            --surface: #ffffff;
+            --ink: #1f2e3d;
+            --muted: #627588;
+            --line: #e7dccd;
+            --brand: #cc7c1f;
+            --brand-soft: #fff4e8;
+            --ok: #2ca66c;
+            --warn: #dba225;
+            --danger: #d14f57;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: 'Space Grotesk', sans-serif;
+            background:
+                radial-gradient(circle at 10% 0%, #fff1dd 0%, transparent 38%),
+                radial-gradient(circle at 90% 15%, #ffe7c7 0%, transparent 35%),
+                linear-gradient(180deg, #fffefb 0%, var(--bg) 100%);
+        }
+
+        .app-shell {
+            --sidebar-width: 300px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        }
+
+        .app-shell.collapsed {
+            --sidebar-width: 92px;
+        }
+
+        .sidebar {
+            background-color: #2c3e50;
+            color: #ffffff;
+            padding: 20px 14px;
+            border-right: 1px solid #314a62;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image:
+                linear-gradient(#b7c6d8 1px, transparent 1px),
+                linear-gradient(90deg, #b7c6d8 1px, transparent 1px);
+            background-size: 52px 52px;
+        }
+
+        .sidebar > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar-toggle {
+            width: 100%;
+            height: 42px;
+            border: 1px solid #3f556c;
+            border-radius: 10px;
+            background: #25384a;
+            color: #d6e0ea;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ffffff;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin: 0 10px 16px;
+        }
+
+        .brand i {
+            color: #1f7bff;
+            font-size: 1.65rem;
+        }
+
+        .side-link {
+            color: #bdc3c7;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 5px;
+            border-left: 3px solid transparent;
+            font-size: 1.02rem;
+            white-space: nowrap;
+        }
+
+        .side-link i {
+            width: 20px;
+            color: #c6d0da;
+            text-align: center;
+        }
+
+        .side-link:hover,
+        .side-link.active {
+            background-color: #34495e;
+            color: #ffffff;
+            border-left-color: #3498db;
+        }
+
+        .side-link:hover i,
+        .side-link.active i {
+            color: #ffffff;
+        }
+
+        .side-label {
+            display: inline;
+        }
+
+        .app-shell.collapsed .brand {
+            justify-content: center;
+            font-size: 0;
+        }
+
+        .app-shell.collapsed .brand i {
+            font-size: 1.65rem;
+            margin: 0;
+        }
+
+        .app-shell.collapsed .side-link {
+            justify-content: center;
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .app-shell.collapsed .side-label {
+            display: none;
+        }
+
+        .main-pane {
+            padding: 0 0 20px;
+        }
+
+        .wrap {
+            width: min(1180px, 94vw);
+            margin: 22px auto 34px;
+        }
+
+        .nav {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 24px rgba(46, 29, 7, 0.09);
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: var(--muted);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .nav a.active {
+            color: #9a5408;
+            border-color: #e9b57f;
+            background: var(--brand-soft);
+        }
+
+        .hero {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 14px 28px rgba(46, 29, 7, 0.08);
+            margin-bottom: 12px;
+        }
+
+        .hero h1 {
+            margin: 8px 0 6px;
+            font-size: clamp(1.4rem, 2.5vw, 2rem);
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .kpi {
+            border: 1px solid var(--line);
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 12px;
+            min-height: 106px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .kpi .label {
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .kpi .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1rem, 1.8vw, 1.35rem);
+            font-weight: 700;
+        }
+
+        .value.ok { color: var(--ok); }
+        .value.warn { color: var(--warn); }
+        .value.danger { color: var(--danger); }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 12px;
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 12px 24px rgba(46, 29, 7, 0.08);
+        }
+
+        .panel h2 {
+            margin: 0 0 10px;
+            font-size: 0.86rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.86rem;
+        }
+
+        th, td {
+            border-bottom: 1px solid #f0e8dc;
+            padding: 8px 6px;
+            text-align: left;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .tag {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .tag.ok { color: var(--ok); background: #e8f9f0; }
+        .tag.danger { color: var(--danger); background: #feeced; }
+
+        .bars {
+            display: grid;
+            gap: 10px;
+        }
+
+        .bar {
+            border: 1px solid #efdfca;
+            background: #fff9f0;
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .bar .name {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: #6b5f50;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #f1e3d0;
+            overflow: hidden;
+        }
+
+        .fill {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #e8ab63 0%, #cc7c1f 100%);
+        }
+
+        .matrix {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .matrix .cell {
+            border: 1px dashed #e6d7c2;
+            border-radius: 10px;
+            padding: 10px;
+            background: #fffaf4;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .foot {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.84rem;
+        }
+
+        @media (max-width: 980px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar { min-height: auto; }
+            .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .row { grid-template-columns: 1fr; }
+            .app-shell.collapsed .side-label { display: inline; }
+            .app-shell.collapsed .brand { font-size: 1.9rem; justify-content: flex-start; }
+        }
+
+        @media (max-width: 620px) {
+            .kpis { grid-template-columns: 1fr 1fr; }
+        }
+
+    </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+    <aside class="sidebar">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+        <h4 class="brand"><i class="fas fa-shield-alt"></i> FraudGuard</h4>
+        <a class="side-link" th:href="@{/dashboard}" th:classappend="${currentUri.startsWith('/dashboard') ? ' active' : ''}"><i class="fas fa-chart-line"></i><span class="side-label">Dashboard</span></a>
+        <a class="side-link" th:href="@{/transactions}" th:classappend="${currentUri.startsWith('/transactions') ? ' active' : ''}"><i class="fas fa-list"></i><span class="side-label">Transactions</span></a>
+        <a class="side-link" th:href="@{/alerts}" th:classappend="${currentUri.startsWith('/alerts') ? ' active' : ''}"><i class="fas fa-bell"></i><span class="side-label">Fraud Alerts</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/manual-transaction}" th:classappend="${currentUri.startsWith('/manual-transaction') ? ' active' : ''}"><i class="fas fa-keyboard"></i><span class="side-label">Manual Entry</span></a>
+        <a class="side-link" th:href="@{/ml-insights}" th:classappend="${currentUri.startsWith('/ml-insights') ? ' active' : ''}"><i class="fas fa-brain"></i><span class="side-label">ML Insights</span></a>
+        <a class="side-link" th:href="@{/operations}" th:classappend="${currentUri.startsWith('/operations') ? ' active' : ''}"><i class="fas fa-server"></i><span class="side-label">System Status</span></a>
+        <a th:if="${!isAnalyst}" class="side-link" th:href="@{/admin/employees}" th:classappend="${currentUri.startsWith('/admin/employees') ? ' active' : ''}"><i class="fas fa-users-cog"></i><span class="side-label">Employee Access</span></a>
+    </aside>
+
+    <main class="main-pane">
+    <div class="wrap">
+    <section class="hero">
+        <p>Model Monitoring</p>
+        <h1>ML Prediction Quality and Decision Comparison</h1>
+        <p>Track model fraud predictions, precision-recall behavior, and consistency against final fraud outcomes.</p>
+    </section>
+
+    <section class="kpis">
+        <article class="kpi"><div class="label">Total Transactions</div><div class="value" id="kTotal">0</div></article>
+        <article class="kpi"><div class="label">Actual Fraud</div><div class="value danger" id="kFraud">0</div></article>
+        <article class="kpi"><div class="label">ML Predicted Fraud</div><div class="value warn" id="kMlFraud">0</div></article>
+        <article class="kpi"><div class="label">Accuracy</div><div class="value ok" id="kAcc">0.00%</div></article>
+        <article class="kpi"><div class="label">Precision</div><div class="value ok" id="kPrec">0.00%</div></article>
+        <article class="kpi"><div class="label">Recall</div><div class="value warn" id="kRecall">0.00%</div></article>
+    </section>
+
+    <section class="row">
+        <article class="panel">
+            <h2>Top ML Risk Transactions</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Transaction</th>
+                    <th>Account</th>
+                    <th>ML Score</th>
+                    <th>Outcome</th>
+                    <th>Mode</th>
+                </tr>
+                </thead>
+                <tbody id="riskTable"></tbody>
+            </table>
+            <p class="foot">Rows ranked by highest ML fraud probability.</p>
+        </article>
+
+        <article class="panel">
+            <h2>Model Behavior Summary</h2>
+            <div class="bars">
+                <div class="bar">
+                    <div class="name"><span>Average ML Risk Score</span><span id="avgMl">0.0%</span></div>
+                    <div class="track"><div class="fill" id="avgMlBar" style="width:0%;"></div></div>
+                </div>
+                <div class="bar">
+                    <div class="name"><span>Rule-Based Alert Share</span><span id="ruleShare">0%</span></div>
+                    <div class="track"><div class="fill" id="ruleShareBar" style="width:0%;"></div></div>
+                </div>
+                <div class="bar">
+                    <div class="name"><span>ML-Based Alert Share</span><span id="mlShare">0%</span></div>
+                    <div class="track"><div class="fill" id="mlShareBar" style="width:0%;"></div></div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 14px;">Confusion Matrix</h2>
+            <div class="matrix" id="matrix"></div>
+        </article>
+    </section>
+</div>
+    </main>
+</div>
+
+<script>
+(function () {
+    const shell = document.getElementById('appShell');
+    const toggle = document.getElementById('sidebarToggle');
+    const key = 'fraudguard_sidebar_collapsed';
+    if (shell && toggle) {
+        if (localStorage.getItem(key) === '1' && window.innerWidth > 980) {
+            shell.classList.add('collapsed');
+        }
+        toggle.addEventListener('click', function () {
+            if (window.innerWidth <= 980) return;
+            shell.classList.toggle('collapsed');
+            localStorage.setItem(key, shell.classList.contains('collapsed') ? '1' : '0');
+        });
+    }
+
+    function pct(v) {
+        return Number(v || 0).toFixed(2) + '%';
+    }
+
+    function clamp(v) {
+        return Math.max(0, Math.min(100, Number(v || 0)));
+    }
+
+    function fill(id, percent) {
+        document.getElementById(id).style.width = clamp(percent) + '%';
+    }
+
+    async function load() {
+        const res = await fetch('/api/dashboard/ml-insights');
+        if (!res.ok) {
+            throw new Error('Unable to fetch ML insights');
+        }
+
+        const data = await res.json();
+        document.getElementById('kTotal').textContent = String(data.totalTransactions || 0);
+        document.getElementById('kFraud').textContent = String(data.actualFraudCount || 0);
+        document.getElementById('kMlFraud').textContent = String(data.mlPredictedFraudCount || 0);
+        document.getElementById('kAcc').textContent = pct(data.accuracy);
+        document.getElementById('kPrec').textContent = pct(data.precision);
+        document.getElementById('kRecall').textContent = pct(data.recall);
+
+        const rows = data.topRiskTransactions || [];
+        const body = document.getElementById('riskTable');
+        body.innerHTML = rows.length
+            ? rows.map(function (row) {
+                const score = Number(row.mlProbability || 0).toFixed(2) + '%';
+                const outcome = row.fraud
+                    ? '<span class="tag danger">FRAUD</span>'
+                    : '<span class="tag ok">NORMAL</span>';
+                return '<tr>'
+                    + '<td>' + row.transactionId + '</td>'
+                    + '<td>' + row.accountNumber + '</td>'
+                    + '<td>' + score + '</td>'
+                    + '<td>' + outcome + '</td>'
+                    + '<td>' + row.detectionMethod + '</td>'
+                    + '</tr>';
+            }).join('')
+            : '<tr><td colspan="5">No ML-scored transactions available.</td></tr>';
+
+        const totalAlerts = Number(data.ruleBasedFlags || 0) + Number(data.mlBasedFlags || 0);
+        const ruleShare = totalAlerts === 0 ? 0 : (Number(data.ruleBasedFlags || 0) * 100 / totalAlerts);
+        const mlShare = totalAlerts === 0 ? 0 : (Number(data.mlBasedFlags || 0) * 100 / totalAlerts);
+
+        document.getElementById('avgMl').textContent = Number(data.avgMlScore || 0).toFixed(1) + '%';
+        document.getElementById('ruleShare').textContent = ruleShare.toFixed(1) + '%';
+        document.getElementById('mlShare').textContent = mlShare.toFixed(1) + '%';
+
+        fill('avgMlBar', data.avgMlScore || 0);
+        fill('ruleShareBar', ruleShare);
+        fill('mlShareBar', mlShare);
+
+        const matrix = data.confusionMatrix || {};
+        document.getElementById('matrix').innerHTML = ''
+            + '<div class="cell"><strong>True Positive</strong><br>' + (matrix.truePositive || 0) + '</div>'
+            + '<div class="cell"><strong>False Positive</strong><br>' + (matrix.falsePositive || 0) + '</div>'
+            + '<div class="cell"><strong>True Negative</strong><br>' + (matrix.trueNegative || 0) + '</div>'
+            + '<div class="cell"><strong>False Negative</strong><br>' + (matrix.falseNegative || 0) + '</div>';
+    }
+
+    load().catch(function (err) {
+        document.getElementById('riskTable').innerHTML = '<tr><td colspan="5">' + String(err) + '</td></tr>';
+    });
+})();
+</script>
+</body>
+</html>
